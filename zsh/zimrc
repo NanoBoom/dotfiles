@@ -71,10 +71,10 @@ zmodule https://github.com/doodleEsc/gitster.git
 
 
 #
-# custome plugin
+# custom plugins
 #
 
-# defer load
+# defer load (manually sourced in zshrc before init.zsh)
 zmodule romkatv/zsh-defer -d
 # python virtualenv autoswitch
 zmodule MichaelAquilina/zsh-autoswitch-virtualenv -n autoswitch_virtualenv

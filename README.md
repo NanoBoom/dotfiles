@@ -49,12 +49,11 @@
 
 ### Shell 配置
 
-- `zshrc` - Zsh 主配置文件
-  - 包含 Claude Code 输入法自动切换函数
-  - 集成 zoxide、vfox 等工具
-  - 自定义别名和快捷键绑定
-
-- `zimrc` - Zim 框架配置
+- `zsh/zshrc` - Zsh 主配置文件（核心选项、Zim 初始化与基础别名，默认不加载特定工具配置）
+- `zsh/zimrc` - Zim 框架插件配置
+- `zsh/zshenv` - Zsh 环境变量配置
+- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`macism`、`libpq`、`dbx`）
+- `zsh/install.sh` - Zsh & Zim 统一安装脚本（支持默认纯净安装与可选工具按需启用）
 
 ### Tmux 配置
 
@@ -138,9 +137,12 @@ curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | 
 ### 3. 创建符号链接
 
 ```bash
-# Zsh
-ln -sf ~/dotfiles/zshrc ~/.zshrc
-ln -sf ~/dotfiles/zimrc ~/.zimrc
+# Zsh（默认仅链接核心配置并初始化 Zim，不启用 vfox/kitty 等可选工具）
+~/dotfiles/zsh/install.sh
+
+# 如需按需启用可选工具配置（交互式或指定模块）
+# ~/dotfiles/zsh/install.sh -i
+# ~/dotfiles/zsh/install.sh --with vfox,kitty,zoxide
 
 # Tmux（链接主配置与辅助脚本）
 ~/dotfiles/tmux/init.sh
