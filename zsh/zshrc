@@ -175,15 +175,3 @@ zsh-defer alias vi=nvim
 if [[ $(uname) == "Linux" ]]; then
   zsh-defer alias open=xdg-open
 fi
-
-# ------------------
-# Optional Addons (managed by zsh/install.sh)
-# ------------------
-ZSH_CONF_D="${${(%):-%x}:A:h}/conf.d"
-if [[ -d "$ZSH_CONF_D" ]]; then
-  for _zsh_addon ("$ZSH_CONF_D"/*.zsh(N)); do
-    source "$_zsh_addon"
-  done
-  unset _zsh_addon
-fi
-unset ZSH_CONF_D

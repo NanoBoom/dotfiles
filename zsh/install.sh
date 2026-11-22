@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# Zsh & Zim 配置安装与管理脚本
-# 默认仅链接核心配置（zshrc / zimrc / zshenv）并初始化 Zim，不启用 vfox、kitty 等可选工具。
+# Zsh & Zim 配置编译与安装脚本
+#
+# 工作原理：
+#   1. 仓库中的 zsh/zshrc、zsh/zimrc、zsh/zshenv 作为只读纯净源码模板；
+#   2. install.sh 将基础模板与按需选择的 addons/*.zsh 编译合并到 zsh/build/ 目录（被 Git 忽略）；
+#   3. ~/.zshrc、~/.zimrc、~/.zshenv 软链接指向 zsh/build/ 下的编译副本；
+#   4. 默认编译时不包含 vfox、kitty 等可选工具配置，既保持源文件整洁，又避免本地修改污染 Git 仓库。
 #
 # 用法:
-#   ./zsh/install.sh                          # 默认安装（仅核心 Zsh + Zim，不安装可选工具配置）
-#   ./zsh/install.sh -i                       # 交互式选择需要启用的可选工具（默认全不选 [y/N]）
-#   ./zsh/install.sh --with vfox,kitty        # 启用指定可选工具配置（逗号分隔）
-#   ./zsh/install.sh --with-vfox --with-kitty # 启用指定可选工具配置（独立参数）
-#   ./zsh/install.sh --with-all               # 启用全部可选工具配置
-#   ./zsh/install.sh --without vfox           # 禁用指定可选工具配置
-#   ./zsh/install.sh --clean-addons           # 清空所有已启用的可选工具配置，恢复纯净默认状态
+#   ./zsh/install.sh                          # 默认编译并安装纯净版（不安装任何可选工具配置）
+#   ./zsh/install.sh -i                       # 交互式选择需要编译进副本的可选工具（默认 [y/N] 全不选）
+#   ./zsh/install.sh --with vfox,kitty        # 将指定可选工具编译进 zshrc 副本（逗号分隔）
+#   ./zsh/install.sh --with-vfox --with-kitty # 将指定可选工具编译进 zshrc 副本（独立参数）
+#   ./zsh/install.sh --with-all               # 将全部可选工具编译进 zshrc 副本
+#   ./zsh/install.sh --without vfox           # 从当前已启用列表中移除指定工具并重新编译
+#   ./zsh/install.sh --clean-addons           # 清空所有可选工具，重新编译为纯净版
 #   ./zsh/install.sh --install-packages       # 启用可选工具时，若未安装对应软件则通过 Homebrew 安装
-#   ./zsh/install.sh --list                   # 查看所有可选工具及其当前状态
+#   ./zsh/install.sh --list                   # 查看所有可选工具及其在当前编译副本中的启用状态
 
 set -euo pipefail
 
 ZSH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ADDONS_DIR="$ZSH_DIR/addons"
-CONF_D_DIR="$ZSH_DIR/conf.d"
+BUILD_DIR="$ZSH_DIR/build"
+STATE_FILE="$BUILD_DIR/.enabled_addons"
 TARGET_DIR="${ZDOTDIR:-$HOME}"
 ZIM_HOME="${ZIM_HOME:-$TARGET_DIR/.zim}"
 
@@ -105,24 +111,30 @@ is_valid_addon() {
   return 1
 }
 
+is_addon_enabled_in_state() {
+  local target="$1"
+  [ -f "$STATE_FILE" ] && grep -qx "$target" "$STATE_FILE" 2>/dev/null
+}
+
 usage() {
   cat <<EOF
 用法: $(basename "$0") [选项]
 
 核心行为:
-  默认将 zsh/zshrc、zsh/zimrc、zsh/zshenv 软链接到 ~/.zshrc、~/.zimrc、~/.zshenv，
-  并下载及初始化 Zim 框架。默认不启用任何可选工具配置，保持 zshrc 纯净。
+  将 zsh/zshrc、zsh/zimrc、zsh/zshenv 编译生成到 zsh/build/ 目录下（Git 忽略），
+  并将 ~/.zshrc、~/.zimrc、~/.zshenv 软链接指向 zsh/build/ 中的编译副本。
+  默认不编译任何可选工具配置（vfox、kitty 等），保持源文件和编译副本纯净。
 
 选项:
-  -i, --interactive         交互式选择要启用的可选工具配置（默认每项均为 N）
-  --with <tools>            启用指定可选工具配置（逗号分隔，如: --with vfox,kitty,zoxide）
-  --with-<tool>             启用单个可选工具配置（如: --with-vfox --with-kitty）
-  --with-all                启用所有可选工具配置
-  --without <tools>         禁用指定可选工具配置（逗号分隔，如: --without vfox,kitty）
-  --without-<tool>          禁用单个可选工具配置（如: --without-vfox）
-  --clean-addons            清理所有已启用的可选工具配置，恢复默认纯净状态
+  -i, --interactive         交互式选择要编译进副本的可选工具配置（默认每项均为 N）
+  --with <tools>            启用并编译指定可选工具配置（逗号分隔，如: --with vfox,kitty,zoxide）
+  --with-<tool>             启用并编译单个可选工具配置（如: --with-vfox --with-kitty）
+  --with-all                启用并编译所有可选工具配置
+  --without <tools>         从当前编译副本中移除指定可选工具配置（如: --without vfox,kitty）
+  --without-<tool>          从当前编译副本中移除单个可选工具配置（如: --without-vfox）
+  --clean-addons, --pure    清理所有已启用的可选工具，重新编译默认纯净副本
   -p, --install-packages    启用可选工具时，若系统未安装对应软件则通过 Homebrew 自动安装
-  -l, --list                列出所有可选工具模块及其当前启用/安装状态
+  -l, --list                列出所有可选工具模块及其在当前编译副本中的状态
   -h, --help                显示本帮助信息
 
 可选工具模块:
@@ -134,11 +146,11 @@ EOF
 }
 
 list_addons() {
-  info "可选工具配置状态 (目录: $CONF_D_DIR)："
+  info "可选工具编译状态 (编译副本: $BUILD_DIR/zshrc)："
   local addon status_cfg status_bin
   for addon in "${AVAILABLE_ADDONS[@]}"; do
-    if [ -L "$CONF_D_DIR/$addon.zsh" ] || [ -f "$CONF_D_DIR/$addon.zsh" ]; then
-      status_cfg="\033[32m已启用\033[0m"
+    if is_addon_enabled_in_state "$addon"; then
+      status_cfg="\033[32m已编译启用\033[0m"
     else
       status_cfg="\033[90m未启用(默认)\033[0m"
     fi
@@ -154,7 +166,7 @@ list_addons() {
 # link_file <源文件路径> <目标符号链接路径>
 link_file() {
   local src="$1" dst="$2" backup
-  [ -e "$src" ] || die "缺少源文件: $src"
+  [ -e "$src" ] || die "缺少编译产物: $src"
 
   if [ -L "$dst" ]; then
     if [ "$(readlink "$dst")" = "$src" ]; then
@@ -172,39 +184,65 @@ link_file() {
   info "链接：$dst -> $src"
 }
 
-enable_addon() {
-  local addon="$1" install_pkg="$2"
-  is_valid_addon "$addon" || die "未知的可选工具模块: $addon（支持: ${AVAILABLE_ADDONS[*]}）"
-  local src="$ADDONS_DIR/$addon.zsh"
-  local dst="$CONF_D_DIR/$addon.zsh"
-  [ -f "$src" ] || die "缺少模块文件: $src"
+# compile_configs <enabled_addon_1> <enabled_addon_2> ...
+compile_configs() {
+  mkdir -p "$BUILD_DIR"
 
-  mkdir -p "$CONF_D_DIR"
-  ln -sfn "$src" "$dst"
-  info "已启用可选配置 [$addon] -> $dst"
-
-  if [ "$install_pkg" = "true" ]; then
-    addon_install_pkg "$addon" || true
+  # 记录当前编译启用的模块状态
+  : > "$STATE_FILE"
+  local addon
+  if [ $# -gt 0 ]; then
+    for addon in "$@"; do
+      [ -n "$addon" ] && echo "$addon" >> "$STATE_FILE"
+    done
   fi
-}
 
-disable_addon() {
-  local addon="$1"
-  is_valid_addon "$addon" || die "未知的可选工具模块: $addon（支持: ${AVAILABLE_ADDONS[*]}）"
-  local dst="$CONF_D_DIR/$addon.zsh"
-  if [ -e "$dst" ] || [ -L "$dst" ]; then
-    rm -f "$dst"
-    info "已禁用可选配置 [$addon]"
-  else
-    info "可选配置 [$addon] 当前未启用，跳过"
+  # 1. 编译生成 zsh/build/zshrc
+  local build_zshrc="$BUILD_DIR/zshrc"
+  local enabled_str="none (pure default)"
+  if [ $# -gt 0 ]; then
+    enabled_str="$*"
   fi
-}
 
-clean_all_addons() {
-  if [ -d "$CONF_D_DIR" ]; then
-    rm -f "$CONF_D_DIR"/*.zsh
-  fi
-  info "已清空所有可选工具配置，zshrc 保持默认纯净状态"
+  {
+    echo "# ============================================================================="
+    echo "# AUTO-GENERATED FILE - DO NOT EDIT source templates directly if testing locally"
+    echo "# Compiled by: zsh/install.sh"
+    echo "# Source:      zsh/zshrc"
+    echo "# Addons:      $enabled_str"
+    echo "# ============================================================================="
+    echo ""
+    cat "$ZSH_DIR/zshrc"
+
+    if [ $# -gt 0 ]; then
+      echo ""
+      echo "# ============================================================================="
+      echo "# Compiled Optional Tool Addons"
+      echo "# ============================================================================="
+      for addon in "$@"; do
+        [ -z "$addon" ] && continue
+        local addon_file="$ADDONS_DIR/$addon.zsh"
+        [ -f "$addon_file" ] || die "缺少模块源文件: $addon_file"
+        echo ""
+        echo "# >>> addon: $addon >>>"
+        cat "$addon_file"
+        echo "# <<< addon: $addon <<<"
+      done
+    fi
+  } > "$build_zshrc"
+
+  # 2. 编译生成 zsh/build/zimrc 与 zsh/build/zshenv 副本
+  {
+    echo "# AUTO-GENERATED COPY by zsh/install.sh (Source: zsh/zimrc)"
+    cat "$ZSH_DIR/zimrc"
+  } > "$BUILD_DIR/zimrc"
+
+  {
+    echo "# AUTO-GENERATED COPY by zsh/install.sh (Source: zsh/zshenv)"
+    cat "$ZSH_DIR/zshenv"
+  } > "$BUILD_DIR/zshenv"
+
+  info "已编译配置副本 -> $BUILD_DIR/{zshrc,zimrc,zshenv} (Addons: $enabled_str)"
 }
 
 init_zim() {
@@ -236,6 +274,7 @@ INTERACTIVE="false"
 INSTALL_PACKAGES="false"
 CLEAN_ADDONS="false"
 LIST_ONLY="false"
+HAS_ADDON_ARGS="false"
 ENABLE_LIST=()
 DISABLE_LIST=()
 
@@ -243,6 +282,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -i|--interactive)
       INTERACTIVE="true"
+      HAS_ADDON_ARGS="true"
       shift
       ;;
     -p|--install-packages)
@@ -255,9 +295,11 @@ while [ $# -gt 0 ]; do
       ;;
     --clean-addons|--pure)
       CLEAN_ADDONS="true"
+      HAS_ADDON_ARGS="true"
       shift
       ;;
     --with-all)
+      HAS_ADDON_ARGS="true"
       for a in "${AVAILABLE_ADDONS[@]}"; do
         ENABLE_LIST+=("$a")
       done
@@ -265,6 +307,7 @@ while [ $# -gt 0 ]; do
       ;;
     --with)
       [ $# -ge 2 ] || die "--with 需要指定模块名称（如 --with vfox,kitty）"
+      HAS_ADDON_ARGS="true"
       IFS=',' read -r -a items <<< "$2"
       for a in "${items[@]}"; do
         [ -n "$a" ] && ENABLE_LIST+=("$a")
@@ -272,12 +315,14 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --with-*)
+      HAS_ADDON_ARGS="true"
       addon_name="${1#--with-}"
       ENABLE_LIST+=("$addon_name")
       shift
       ;;
     --without|--disable)
       [ $# -ge 2 ] || die "$1 需要指定模块名称（如 --without vfox,kitty）"
+      HAS_ADDON_ARGS="true"
       IFS=',' read -r -a items <<< "$2"
       for a in "${items[@]}"; do
         [ -n "$a" ] && DISABLE_LIST+=("$a")
@@ -285,6 +330,7 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --without-*|--disable-*)
+      HAS_ADDON_ARGS="true"
       addon_name="${1#--without-}"
       addon_name="${addon_name#--disable-}"
       DISABLE_LIST+=("$addon_name")
@@ -307,39 +353,30 @@ fi
 
 command -v zsh >/dev/null 2>&1 || die "未找到 zsh，请先安装 zsh"
 
-info "开始安装 Zsh & Zim 核心配置..."
-mkdir -p "$CONF_D_DIR"
-
-link_file "$ZSH_DIR/zshrc"  "$TARGET_DIR/.zshrc"
-link_file "$ZSH_DIR/zimrc"  "$TARGET_DIR/.zimrc"
-link_file "$ZSH_DIR/zshenv" "$TARGET_DIR/.zshenv"
-
-init_zim
-
-if [ "$CLEAN_ADDONS" = "true" ]; then
-  clean_all_addons
-fi
-
-if [ ${#DISABLE_LIST[@]} -gt 0 ]; then
-  for addon in "${DISABLE_LIST[@]}"; do
-    disable_addon "$addon"
-  done
-fi
-
+# 校验用户传入的模块名合法性
 if [ ${#ENABLE_LIST[@]} -gt 0 ]; then
   for addon in "${ENABLE_LIST[@]}"; do
-    enable_addon "$addon" "$INSTALL_PACKAGES"
+    is_valid_addon "$addon" || die "未知的可选工具模块: $addon（支持: ${AVAILABLE_ADDONS[*]}）"
   done
 fi
+if [ ${#DISABLE_LIST[@]} -gt 0 ]; then
+  for addon in "${DISABLE_LIST[@]}"; do
+    is_valid_addon "$addon" || die "未知的可选工具模块: $addon（支持: ${AVAILABLE_ADDONS[*]}）"
+  done
+fi
+
+# 计算本次需要编译启用的模块集合（按 AVAILABLE_ADDONS 固定顺序排列）
+FINAL_ADDONS=()
 
 if [ "$INTERACTIVE" = "true" ]; then
   info "进入可选工具配置向导（直接回车默认为 N 不安装）："
   for addon in "${AVAILABLE_ADDONS[@]}"; do
     desc="$(addon_desc "$addon")"
-    printf "  是否启用 [%s] (%s)? [y/N]: " "$addon" "$desc"
+    printf "  是否将 [%s] (%s) 编译进 zshrc? [y/N]: " "$addon" "$desc"
     read -r ans </dev/tty || ans="n"
     case "$ans" in
       [yY]|[yY][eE][sS])
+        FINAL_ADDONS+=("$addon")
         pkg_ans="n"
         if ! addon_check_installed "$addon"; then
           case "$addon" in
@@ -350,21 +387,65 @@ if [ "$INTERACTIVE" = "true" ]; then
           esac
         fi
         case "$pkg_ans" in
-          [yY]|[yY][eE][sS]) enable_addon "$addon" "true" ;;
-          *)                 enable_addon "$addon" "$INSTALL_PACKAGES" ;;
+          [yY]|[yY][eE][sS]) addon_install_pkg "$addon" || true ;;
+          *)
+            if [ "$INSTALL_PACKAGES" = "true" ]; then
+              addon_install_pkg "$addon" || true
+            fi
+            ;;
         esac
-        ;;
-      *)
-        disable_addon "$addon" >/dev/null
         ;;
     esac
   done
+elif [ "$HAS_ADDON_ARGS" = "false" ] || [ "$CLEAN_ADDONS" = "true" ]; then
+  # 默认无参数执行或显式 --clean-addons：保持纯净，不编译任何可选工具
+  FINAL_ADDONS=()
+else
+  # 基于已有状态进行增量 --with / --without 更新
+  for addon in "${AVAILABLE_ADDONS[@]}"; do
+    keep="false"
+    if is_addon_enabled_in_state "$addon"; then
+      keep="true"
+    fi
+    if [ ${#ENABLE_LIST[@]} -gt 0 ]; then
+      for e in "${ENABLE_LIST[@]}"; do
+        [ "$e" = "$addon" ] && keep="true"
+      done
+    fi
+    if [ ${#DISABLE_LIST[@]} -gt 0 ]; then
+      for d in "${DISABLE_LIST[@]}"; do
+        [ "$d" = "$addon" ] && keep="false"
+      done
+    fi
+    if [ "$keep" = "true" ]; then
+      FINAL_ADDONS+=("$addon")
+    fi
+  done
+
+  if [ "$INSTALL_PACKAGES" = "true" ] && [ ${#FINAL_ADDONS[@]} -gt 0 ]; then
+    for addon in "${FINAL_ADDONS[@]}"; do
+      addon_install_pkg "$addon" || true
+    done
+  fi
 fi
+
+info "开始编译并安装 Zsh & Zim 配置..."
+if [ ${#FINAL_ADDONS[@]} -gt 0 ]; then
+  compile_configs "${FINAL_ADDONS[@]}"
+else
+  compile_configs
+fi
+
+link_file "$BUILD_DIR/zshrc"  "$TARGET_DIR/.zshrc"
+link_file "$BUILD_DIR/zimrc"  "$TARGET_DIR/.zimrc"
+link_file "$BUILD_DIR/zshenv" "$TARGET_DIR/.zshenv"
+
+init_zim
 
 echo ""
 list_addons
 echo ""
-info "Zsh 配置安装完成！提示："
-echo "  - 默认不启用 vfox、kitty 等工具特定配置。"
-echo "  - 如需按需启用，可运行: ./zsh/install.sh -i 或 ./zsh/install.sh --with vfox,kitty"
+info "Zsh 配置编译与关联完成！"
+echo "  - 当前软链接指向编译副本: $BUILD_DIR/zshrc (Git 已忽略，不影响仓库)"
+echo "  - 按需编译可选工具: ./zsh/install.sh -i 或 ./zsh/install.sh --with vfox,kitty"
 echo "  - 重新加载配置: source ~/.zshrc"

@@ -53,7 +53,7 @@
 - `zsh/zimrc` - Zim 框架插件配置
 - `zsh/zshenv` - Zsh 环境变量配置
 - `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`macism`、`libpq`、`dbx`）
-- `zsh/install.sh` - Zsh & Zim 统一安装脚本（支持默认纯净安装与可选工具按需启用）
+- `zsh/install.sh` - Zsh & Zim 编译安装脚本（将源码模板与所选模块编译至 `zsh/build/` 副本并关联软链接，不影响 Git 仓库）
 
 ### Tmux 配置
 
