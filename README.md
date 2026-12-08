@@ -52,7 +52,7 @@
 - `zsh/zshrc` - Zsh 主配置文件（核心选项、Zim 初始化与基础别名，默认不加载特定工具配置）
 - `zsh/zimrc` - Zim 框架插件配置
 - `zsh/zshenv` - Zsh 环境变量配置
-- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`macism`、`libpq`、`dbx`）
+- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`macism`、`libpq`、`dbx`）
 - `zsh/install.sh` - Zsh & Zim 编译安装脚本（将源码模板与所选模块编译至 `zsh/build/` 副本并关联软链接，不影响 Git 仓库）
 
 ### Tmux 配置
