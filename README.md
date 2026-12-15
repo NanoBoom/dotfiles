@@ -49,7 +49,7 @@
 - `zsh/zshrc` - Zsh 主配置文件（核心选项、Zim 初始化与基础别名，默认不加载特定工具配置）
 - `zsh/zimrc` - Zim 框架插件配置
 - `zsh/zshenv` - Zsh 环境变量配置
-- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`macism`、`libpq`、`dbx`）
+- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`herdr`、`macism`、`libpq`、`dbx`）
 - `zsh/install.sh` - Zsh & Zim 编译安装脚本（将源码模板与所选模块编译至 `zsh/build/` 副本并关联软链接，不影响 Git 仓库）
 
 ### Tmux 配置
@@ -100,6 +100,29 @@ herdr notification show 'Herdr 通知测试' --body '验证 terminal-notifier' -
 插件 `herdr-splits` 提供 `Ctrl+h/j/k/l` 在 herdr pane 与 Neovim 分屏之间无缝跳转，以及 `Alt+h/j/k/l` 直接调整 pane 尺寸。其配置文件由 Neovim 端的 `setup()` 自动生成，无需纳入版本管理。
 
 > 注意：`config.toml` 中 shell 类型的命令绑定使用绝对路径，换用户名或换机器时需同步修改。
+
+### Agent 规则管理
+
+- `agents/rules/worktree.md` - 通过 Herdr 管理 Git worktree 的 Agent 规则（左 Vim、右 `agy`，含 linked worktree 防重入约束）
+- `agents/scripts/install-rule.sh` - 项目级规则安装脚本：直接复制规则至目标仓库的 `.agents/rules/<rule>.md`，自动检测 linked worktree 防误装，并在规则未被 Git 忽略时写入仓库私有 `.git/info/exclude`（不修改项目 `.gitignore`）
+
+通过 `zsh/install.sh` 启用 `herdr` addon 后，可在任意项目目录直接使用快捷命令：
+
+```bash
+# 启用 zsh herdr addon
+~/dotfiles/zsh/install.sh --with herdr
+source ~/.zshrc
+
+# 在目标项目主工作区安装/查看/卸载 worktree 规则
+herdr-wt-rule                # 直接复制安装并写入 .git/info/exclude
+herdr-wt-rule --status       # 查看安装与 Git 忽略状态
+herdr-wt-rule --force        # 覆盖已有不同内容的文件时跳过备份
+herdr-wt-rule --uninstall    # 卸载并清理本脚本写入的 exclude 记录
+
+# 查看或安装其他通用规则
+agent-rule --list
+agent-rule <rule-name>
+```
 
 ### 其他工具
 

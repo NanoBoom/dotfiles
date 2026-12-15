@@ -21,13 +21,14 @@
 set -euo pipefail
 
 ZSH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$ZSH_DIR/.." && pwd)"
 ADDONS_DIR="$ZSH_DIR/addons"
 BUILD_DIR="$ZSH_DIR/build"
 STATE_FILE="$BUILD_DIR/.enabled_addons"
 TARGET_DIR="${ZDOTDIR:-$HOME}"
 ZIM_HOME="${ZIM_HOME:-$TARGET_DIR/.zim}"
 
-AVAILABLE_ADDONS=(vfox kitty zoxide codex agy cage macism libpq dbx)
+AVAILABLE_ADDONS=(vfox kitty zoxide codex agy cage herdr macism libpq dbx)
 
 info() { printf '\033[32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[33m[warn]\033[0m %s\n' "$*" >&2; }
@@ -44,6 +45,7 @@ addon_desc() {
     codex)  echo "Codex CLI 快捷别名 (代理与时区预设)" ;;
     agy)    echo "agy 快捷别名 (默认跳过权限确认)" ;;
     cage)   echo "Claude Cage CLI 快捷别名 (/Applications/Cage.app/Contents/Resources/cage)" ;;
+    herdr)  echo "Herdr & Agent 规则快捷安装命令 (herdr-wt-rule / agent-rule)" ;;
     macism) echo "macOS 输入法自动切换 (precmd 强制切换英文 ABC)" ;;
     libpq)  echo "Homebrew libpq 客户端工具 PATH (/opt/homebrew/opt/libpq/bin)" ;;
     dbx)    echo "dbx 工具 PATH (~/.dbx/bin)" ;;
@@ -59,6 +61,7 @@ addon_check_installed() {
     codex)  command -v codex >/dev/null 2>&1 ;;
     agy)    command -v agy >/dev/null 2>&1 ;;
     cage)   [ -x "/Applications/Cage.app/Contents/Resources/cage" ] || command -v cage >/dev/null 2>&1 ;;
+    herdr)  command -v herdr >/dev/null 2>&1 ;;
     macism) command -v macism >/dev/null 2>&1 ;;
     libpq)  [ -d "/opt/homebrew/opt/libpq/bin" ] || command -v psql >/dev/null 2>&1 ;;
     dbx)    [ -d "$HOME/.dbx/bin" ] || command -v dbx >/dev/null 2>&1 ;;
@@ -88,6 +91,11 @@ addon_install_pkg() {
       command -v brew >/dev/null 2>&1 || { warn "未找到 brew，无法自动安装 zoxide"; return 1; }
       info "正在通过 Homebrew 安装 zoxide..."
       brew install zoxide
+      ;;
+    herdr)
+      command -v brew >/dev/null 2>&1 || { warn "未找到 brew，无法自动安装 herdr"; return 1; }
+      info "正在通过 Homebrew 安装 herdr..."
+      brew install herdr
       ;;
     macism)
       command -v brew >/dev/null 2>&1 || { warn "未找到 brew，无法自动安装 macism"; return 1; }
@@ -215,6 +223,9 @@ compile_configs() {
     echo "# Source:      zsh/zshrc"
     echo "# Addons:      $enabled_str"
     echo "# ============================================================================="
+    echo ""
+    local escaped_dotfiles_dir="${DOTFILES_DIR//\'/\'\\\'\'}"
+    echo "[[ -n \"\${DOTFILES_DIR:-}\" ]] || DOTFILES_DIR='${escaped_dotfiles_dir}'"
     echo ""
     cat "$ZSH_DIR/zshrc"
 
@@ -384,7 +395,7 @@ if [ "$INTERACTIVE" = "true" ]; then
         pkg_ans="n"
         if ! addon_check_installed "$addon"; then
           case "$addon" in
-            vfox|kitty|zoxide|macism|libpq)
+            vfox|kitty|zoxide|herdr|macism|libpq)
               printf "    检测到系统中未安装 %s，是否通过 Homebrew 安装? [y/N]: " "$addon"
               read -r pkg_ans </dev/tty || pkg_ans="n"
               ;;

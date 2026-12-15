@@ -125,3 +125,6 @@ command = "bash ~/.config/herdr/scripts/herdr-swap-tab.sh left"
 key = "alt+right"
 type = "shell"
 command = "bash ~/.config/herdr/scripts/herdr-swap-tab.sh right"
+
+[experimental]
+switch_ascii_input_source_in_prefix = true
