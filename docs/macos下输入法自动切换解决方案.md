@@ -11,7 +11,6 @@
   - [2. Zsh 配置](#2-zsh-配置)
   - [3. Tmux 配置](#3-tmux-配置)
   - [4. Neovim 配置](#4-neovim-配置)
-  - [5. 鼠须管快捷输入配置（可选）](#5-鼠须管快捷输入配置可选)
 - [使用效果](#使用效果)
 - [故障排查](#故障排查)
 - [进阶定制](#进阶定制)
@@ -23,7 +22,6 @@
 - **Claude Code**：启动时自动切换到中文输入法，退出后恢复英文
 - **Neovim**：Insert 模式使用中文，Normal 模式使用英文
 - **Tmux Pane 切换**：在不同 pane 间切换时，自动匹配对应应用的输入法状态
-- **快捷输入**：通过鼠须管自定义短语，快速输入 Claude Code 命令
 
 ## 系统架构
 
@@ -55,7 +53,7 @@
 - **Shell**：Zsh
 - **终端复用器**：Tmux
 - **编辑器**：Neovim
-- **输入法**：鼠须管（Squirrel）或其他支持的输入法
+- **输入法**：在 macOS 中启用 ABC 和简体拼音
 - **输入法切换工具**：[macism](https://github.com/laishulu/macism)
 
 ## 工作原理
@@ -119,8 +117,7 @@ defaults read ~/Library/Preferences/com.apple.HIToolbox.plist AppleEnabledInputS
 
 # 常用输入法标识符：
 # - 英文：com.apple.keylayout.ABC
-# - 鼠须管简体中文：im.rime.inputmethod.Squirrel.Hans
-# - 鼠须管繁体中文：im.rime.inputmethod.Squirrel.Hant
+# - 系统简体拼音：com.apple.inputmethod.SCIM.ITABC
 ```
 
 **提示**：切换到你想要的输入法，然后运行 `macism` 即可获取其标识符。
@@ -137,7 +134,7 @@ claude() {
 
     # 2. 只有当前是激活 pane 时才立即切中文（防止脚本后台启动干扰前台）
     if [ "$(tmux display-message -p '#{pane_active}')" = "1" ]; then
-        macism im.rime.inputmethod.Squirrel.Hans
+        macism com.apple.inputmethod.SCIM.ITABC
     fi
 
     # 3. 运行主程序
@@ -176,7 +173,7 @@ claude() {
 set-hook -g pane-focus-in 'run-shell " \
     is_claude=\"#{?@claude_active,1,0}\"; \
     if [ \"#{pane_title}\" = \"✳ Claude Code\" ] || [ \"\$is_claude\" = \"1\" ]; then \
-        macism im.rime.inputmethod.Squirrel.Hans; \
+        macism com.apple.inputmethod.SCIM.ITABC; \
     elif [ \"#{pane_current_command}\" = \"nvim\" ] || [ \"#{pane_current_command}\" = \"vim\" ]; then \
         :; \
     else \
@@ -219,7 +216,7 @@ return {
   config = function()
     require("im_select").setup({
       default_im_select = "com.apple.keylayout.ABC",
-      insert_im = "im.rime.inputmethod.Squirrel.Hans",
+      insert_im = "com.apple.inputmethod.SCIM.ITABC",
       set_default_events = { "InsertLeave", "CmdlineLeave", "FocusGained" },
     })
   end,
@@ -242,82 +239,6 @@ return {
 **可用命令**：
 
 - `:ImSelectToggle` - 临时禁用/启用输入法自动切换功能
-
-### 5. 鼠须管快捷输入配置（可选）
-
-通过鼠须管的自定义短语功能，可以快速输入 Claude Code 命令。
-
-#### 配置自定义短语引擎
-
-创建或编辑 `~/Library/Rime/rime_mint.custom.yaml`：
-
-```yaml
-# Rime Custom
-# encoding: utf-8
-
-patch:
-  "engine/translators/+":
-    - table_translator@mint_simple            # 薄荷自定义短语
-
-  # 薄荷自定义短语
-  mint_simple:
-    dictionary: ""
-    user_dict: dicts/rime_mint.simple
-    db_class: stabledb
-    enable_completion: false
-    enable_sentence: false
-    initial_quality: 99
-    comment_format:
-      - xform/^.+$//
-```
-
-**配置说明**：
-
-- `table_translator@mint_simple`：注册一个名为 `mint_simple` 的翻译器
-- `user_dict: dicts/rime_mint.simple`：指定词典文件路径（相对于 Rime 用户目录）
-- `initial_quality: 99`：设置高优先级，确保自定义短语优先显示
-- `comment_format: - xform/^.+$//`：隐藏候选词的注释
-
-#### 创建词典文件
-
-创建 `~/Library/Rime/dicts/rime_mint.simple.txt`：
-
-```
-# Rime table
-# coding: utf-8
-#@/db_name rime_mint.simple.txt
-#@/db_type tabledb
-#
-#
-# 此行之后不能写注释
-/feature-dev:feature-dev	fdev	1
-/prp-core:prp-prd	prd	1
-/prp-core:prp-plan	pl	1
-/prp-core:prp-pr	pr	1
-/prp-core:prp-debug	db	1
-/prp-core:prp-commit	ct	1
-```
-
-**格式说明**：
-
-```
-输出文本	输入码	权重
-```
-
-- 使用 Tab 分隔（不是空格）
-- 权重越高，候选词排序越靠前
-
-#### 重新部署鼠须管
-
-配置完成后，需要重新部署：
-
-1. 点击菜单栏的鼠须管图标
-2. 选择"重新部署"（Deploy）
-3. 等待部署完成
-
-**使用示例**：
-
-输入 `fdev`，候选词中会出现 `/feature-dev:feature-dev`，选择后即可快速输入完整命令。
 
 ## 使用效果
 
@@ -342,14 +263,6 @@ patch:
 - 切换到 **Neovim pane**：保持 Neovim 插件管理的输入法状态
 - 切换到 **其他 pane**（如 shell）：自动切换到英文输入法
 
-### 4. 快捷输入命令
-
-在 Claude Code 中，通过鼠须管快捷输入：
-
-- 输入 `fdev` → `/feature-dev:feature-dev`
-- 输入 `prd` → `/prp-core:prp-prd`
-- 输入 `pl` → `/prp-core:prp-plan`
-
 ## 故障排查
 
 ### 问题 1：输入法没有自动切换
@@ -371,7 +284,7 @@ macism
 
 # 手动测试切换
 macism com.apple.keylayout.ABC
-macism im.rime.inputmethod.Squirrel.Hans
+macism com.apple.inputmethod.SCIM.ITABC
 
 # 重新加载 Zsh 配置
 source ~/.zshrc
@@ -422,38 +335,13 @@ tmux display-message -p '#{pane_current_command}'
 
 " 手动测试输入法切换
 :lua vim.fn.system("macism com.apple.keylayout.ABC")
-:lua vim.fn.system("macism im.rime.inputmethod.Squirrel.Hans")
+:lua vim.fn.system("macism com.apple.inputmethod.SCIM.ITABC")
 
 " 临时禁用插件测试
 :ImSelectToggle
 ```
 
-### 问题 4：鼠须管快捷输入不生效
-
-**可能原因**：
-
-1. 配置文件路径错误
-2. 词典文件格式错误（使用空格而非 Tab）
-3. 未重新部署鼠须管
-
-**解决方法**：
-
-```bash
-# 检查配置文件是否存在
-ls -la ~/Library/Rime/rime_mint.custom.yaml
-ls -la ~/Library/Rime/dicts/rime_mint.simple.txt
-
-# 检查词典文件格式（应该看到 Tab 字符）
-cat -A ~/Library/Rime/dicts/rime_mint.simple.txt
-
-# 重新部署鼠须管
-# 点击菜单栏鼠须管图标 → 重新部署
-
-# 查看部署日志
-tail -f ~/Library/Rime/rime.*.INFO
-```
-
-### 问题 5：Claude Code 在后台退出时输入法被意外修改
+### 问题 4：Claude Code 在后台退出时输入法被意外修改
 
 **原因**：
 
@@ -471,7 +359,7 @@ tail -f ~/Library/Rime/rime.*.INFO
 
 ### 自定义输入法
 
-如果你使用的不是鼠须管，可以修改配置中的输入法标识符：
+如果使用其他中文输入法，可以先查询它的标识符。
 
 ```bash
 # 查看当前输入法标识符
@@ -492,7 +380,7 @@ defaults read ~/Library/Preferences/com.apple.HIToolbox.plist AppleEnabledInputS
 2. 在终端运行 `macism`
 3. 输出的字符串就是该输入法的标识符
 
-然后在配置文件中替换 `im.rime.inputmethod.Squirrel.Hans` 为你的输入法标识符。
+将 `tmux/scripts/im-switch.sh` 和所用配置中的 `com.apple.inputmethod.SCIM.ITABC` 替换为该标识符。
 
 ### 添加更多应用的输入法规则
 
@@ -502,11 +390,11 @@ defaults read ~/Library/Preferences/com.apple.HIToolbox.plist AppleEnabledInputS
 set-hook -g pane-focus-in 'run-shell " \
     is_claude=\"#{?@claude_active,1,0}\"; \
     if [ \"#{pane_title}\" = \"✳ Claude Code\" ] || [ \"\$is_claude\" = \"1\" ]; then \
-        macism im.rime.inputmethod.Squirrel.Hans; \
+        macism com.apple.inputmethod.SCIM.ITABC; \
     elif [ \"#{pane_current_command}\" = \"nvim\" ] || [ \"#{pane_current_command}\" = \"vim\" ]; then \
         :; \
     elif [ \"#{pane_current_command}\" = \"python\" ]; then \
-        macism im.rime.inputmethod.Squirrel.Hans; \
+        macism com.apple.inputmethod.SCIM.ITABC; \
     elif [ \"#{pane_current_command}\" = \"node\" ]; then \
         macism com.apple.keylayout.ABC; \
     else \
@@ -524,7 +412,7 @@ set-hook -g pane-focus-in 'run-shell " \
 python() {
     tmux set-option -p @python_active 1
     if [ "$(tmux display-message -p '#{pane_active}')" = "1" ]; then
-        macism im.rime.inputmethod.Squirrel.Hans
+        macism com.apple.inputmethod.SCIM.ITABC
     fi
     command python "$@"
     tmux set-option -p -u @python_active
@@ -557,5 +445,4 @@ tail -f /tmp/tmux-im-debug.log
 
 - [macism - macOS 输入法切换工具](https://github.com/laishulu/macism)
 - [im-select.nvim - Neovim 输入法自动切换插件](https://github.com/NanoBoom/im-select.nvim)
-- [鼠须管输入法](https://rime.im/)
 - [Tmux Hooks 文档](https://github.com/tmux/tmux/wiki/Hooks)

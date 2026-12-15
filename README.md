@@ -10,8 +10,7 @@
 
 - **Claude Code**：启动时自动切换到中文，退出后恢复英文
 - **Neovim**：Insert 模式使用中文，Normal 模式使用英文
-- **Tmux Pane 切换**：根据不同应用自动匹配输入法
-- **快捷输入**：通过鼠须管快速输入 Claude Code 命令
+- **Tmux Pane 切换**：在 macOS 上切入 Claude Code 时使用系统简体拼音，Vim 和 Neovim 自行管理输入法，其他 pane 使用 ABC
 
 详细配置说明请查看：[macOS 输入法自动切换解决方案](docs/macos下输入法自动切换解决方案.md)
 
@@ -20,7 +19,6 @@
 - **Shell**：Zsh + [Zim](https://github.com/zimfw/zimfw) 框架
 - **终端工作区**：Tmux + [Gruvbox 主题](https://github.com/egel/tmux-gruvbox)，以及 [herdr](https://github.com/herdr-dev/herdr)
 - **编辑器**：Neovim + [LazyVim](https://www.lazyvim.org/)
-- **输入法**：鼠须管（Squirrel）+ 自定义短语
 
 ## 依赖项
 
@@ -38,7 +36,6 @@
 ### 可选
 
 - **xdg-open** - 文件打开工具（WSL 环境）
-- **鼠须管输入法** - 开源中文输入法
 
 ### 相关项目
 
@@ -75,11 +72,6 @@
 主要插件：
 - `im-select.nvim` - 输入法自动切换
 - 其他插件请查看 LazyVim 配置仓库
-
-### 鼠须管配置
-
-- `Rime/rime_mint.custom.yaml` - 自定义短语引擎配置
-- `Rime/dicts/rime_mint.simple.txt` - 快捷输入词典
 
 ### herdr 配置
 
@@ -150,10 +142,6 @@ curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | 
 # Git
 ln -sf ~/dotfiles/gitconfig ~/.gitconfig
 
-# 鼠须管（可选）
-ln -sf ~/dotfiles/Rime/rime_mint.custom.yaml ~/Library/Rime/rime_mint.custom.yaml
-ln -sf ~/dotfiles/Rime/dicts ~/Library/Rime/dicts
-
 # herdr（链接配置并安装插件）
 ~/dotfiles/herdr/init.sh
 ```
@@ -177,9 +165,6 @@ source ~/.zshrc
 
 # 重新加载 Tmux（在 Tmux 会话中）
 tmux source-file ~/.tmux.conf
-
-# 重新部署鼠须管（可选）
-# 点击菜单栏鼠须管图标 → 重新部署
 ```
 
 ## 使用技巧
@@ -197,15 +182,6 @@ tmux source-file ~/.tmux.conf
 - `vim` / `vi` → `nvim`
 - `icat` → `kitten icat`（Kitty 终端图片查看）
 - `j <path>` → 快速跳转（zoxide）
-
-### 鼠须管快捷输入
-
-在中文输入法下：
-
-- `fdev` → `/feature-dev:feature-dev`
-- `prd` → `/prp-core:prp-prd`
-- `pl` → `/prp-core:prp-plan`
-- `pr` → `/prp-core:prp-pr`
 
 ## 故障排查
 

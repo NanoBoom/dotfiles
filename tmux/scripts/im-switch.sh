@@ -19,7 +19,7 @@ if [ "$(uname)" = "Darwin" ]; then
 
   # macOS: 需要 brew install pstree
   if printf '%s\n' "$process_tree" | grep -q claude; then
-    input_method='im.rime.inputmethod.Squirrel.Hans'
+    input_method='com.apple.inputmethod.SCIM.ITABC'
   else
     input_method='com.apple.keylayout.ABC'
   fi
