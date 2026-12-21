@@ -1,6 +1,6 @@
 # Dotfiles
 
-个人开发环境配置文件集合，包含 Zsh、Tmux、herdr、Neovim 等工具的配置。
+个人开发环境配置文件集合，包含 Zsh、Kitty、Tmux、herdr、Neovim 等工具的配置。
 
 ## 特性
 
@@ -17,6 +17,7 @@
 ### 🛠️ 工具配置
 
 - **Shell**：Zsh + [Zim](https://github.com/zimfw/zimfw) 框架
+- **终端模拟器**：[Kitty](kitty/README.md) + Gruvbox Dark Hard 主题
 - **终端工作区**：Tmux + [Gruvbox 主题](https://github.com/egel/tmux-gruvbox)，以及 [herdr](https://github.com/herdr-dev/herdr)
 - **编辑器**：Neovim + [LazyVim](https://www.lazyvim.org/)
 
@@ -51,6 +52,17 @@
 - `zsh/zshenv` - Zsh 环境变量配置
 - `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`herdr`、`macism`、`libpq`、`dbx`）
 - `zsh/install.sh` - Zsh & Zim 编译安装脚本（将源码模板与所选模块编译至 `zsh/build/` 副本并关联软链接，不影响 Git 仓库）
+
+### Kitty 配置
+
+在 macOS 上安装 Kitty 和图标字体，然后链接配置。主字体为 `Maple Mono Normal NL NF CN`，需单独安装。
+
+```bash
+brew install --cask kitty font-symbols-only-nerd-font
+~/dotfiles/kitty/init.sh
+```
+
+脚本会备份同名文件，保留已有会话和本地配置。若 `~/.config/kitty` 是独立 Git 仓库，请先阅读 [Kitty 迁移说明](kitty/README.md#迁移已有配置)。Zsh 的 `kitty` 模块只配置 `icat` 和 `ssh` 别名。
 
 ### Tmux 配置
 
@@ -145,6 +157,9 @@ cd ~/dotfiles
 # macOS
 brew install neovim tmux herdr macism
 
+# 可选，使用 Kitty 时安装
+brew install --cask kitty font-symbols-only-nerd-font
+
 # 安装 Zim 框架
 curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | zsh
 ```
@@ -158,6 +173,9 @@ curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | 
 # 如需按需启用可选工具配置（交互式或指定模块）
 # ~/dotfiles/zsh/install.sh -i
 # ~/dotfiles/zsh/install.sh --with vfox,kitty,zoxide
+
+# Kitty（可选，链接终端配置和 Python 脚本）
+~/dotfiles/kitty/init.sh
 
 # Tmux（链接主配置与辅助脚本）
 ~/dotfiles/tmux/init.sh

@@ -1,0 +1,8 @@
+/session.conf
+/default.kitty-session
+/kitty.conf.bak
+/*.local.conf
+/.claude/
+/.pytest_cache/
+/.ruff_cache/
+__pycache__/
