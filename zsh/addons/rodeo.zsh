@@ -1,4 +1,4 @@
-# Herdr & Agent 规则快捷安装命令
+# rodeo & Agent 规则快捷安装命令
 # 依赖 dotfiles/agents/scripts/install-rule.sh（DOTFILES_DIR 由 zsh/install.sh 编译时自动注入）
 agent-rule() {
   local script="${DOTFILES_DIR:-$HOME/dotfiles}/agents/scripts/install-rule.sh"
@@ -9,7 +9,7 @@ agent-rule() {
   bash "$script" "$@"
 }
 
-# 快捷安装/管理当前项目的 Herdr worktree 规则（等价于 agent-rule worktree ...）
-herdr-wt-rule() {
+# 快捷安装/管理当前项目的 rodeo worktree 规则（等价于 agent-rule worktree ...）
+rodeo-wt-rule() {
   agent-rule worktree "$@"
 }

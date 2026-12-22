@@ -73,13 +73,13 @@ pb-provider() {
 }
 
 kitty-provider() {
-  # KITTY_WINDOW_ID 在 tmux / herdr 等复用器中也会保留，但那时 /dev/tty 已经
+  # KITTY_WINDOW_ID 在 tmux / rodeo 等复用器中也会保留，但那时 /dev/tty 已经
   # 是复用器的 pane pty，不是 kitty 本体。kitten clipboard 会先往 tty 写一整段
   # 私有模式复位序列（关掉 2004 bracketed-paste 和 1000/1002/1003/1006 鼠标
-  # 跟踪），再靠 CSI?s / CSI?r 还原——herdr 不实现这两个序列，于是每敲一次
-  # yy/dd 就把 Neovim 打开的模式永久关掉，且与 Neovim 的输出争抢同一个 pty。
+  # 跟踪），再靠 CSI?s / CSI?r 还原——复用器不实现这两个序列时，每敲一次
+  # yy/dd 就会把 Neovim 打开的模式永久关掉，且与 Neovim 的输出争抢同一个 pty。
   [[ -n "$KITTY_WINDOW_ID" ]] || return 1
-  [[ -z "$TMUX" && -z "$HERDR_PANE_ID" && -z "$ZELLIJ" && -z "$STY" ]] || return 1
+  [[ -z "$TMUX" && -z "$HERDR_PANE_ID" && -z "$RODEO_CTL_SOCKET" && -z "$ZELLIJ" && -z "$STY" ]] || return 1
   case $1 in
   copy) internal | kitten clipboard ;;
   paste) kitten clipboard -g ;;

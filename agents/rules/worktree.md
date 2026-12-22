@@ -1,40 +1,40 @@
 ---
 trigger: always_on
-description: 通过 Herdr 管理 worktree，默认左侧 Vim、右侧 agy，任务派发到对应 worktree 的 Agent 后即 detach 不再监控
+description: 通过 rodeo 管理 worktree，默认左侧 Vim、右侧 agy，任务派发到对应 worktree 的 Agent 后即 detach 不再监控
 ---
 
-# Worktree 管理规范（Herdr）
+# Worktree 管理规范（rodeo）
 
 - **强制隔离**：新功能、缺陷修复、重构等代码变更必须新开独立 worktree 与分支，禁止在主工作区/主分支直接修改。
 - **防重入（已处于 linked worktree 时直接执行）**：若当前工作目录本身已是目标分支对应的 linked worktree（可通过 `git rev-parse --git-dir` 与 `--git-common-dir` 不一致确认），直接在此 worktree 内规划、编码与验证，禁止再新建 worktree 或二次派发。
-- **统一使用 `herdr`**：本项目所有 worktree 创建、查看、打开与移除**必须通过 `herdr worktree` 执行**，禁止直接使用裸 `git worktree add/remove`（保持 Herdr 工作区分组与状态同步）。命令依赖本地运行中的 Herdr server（可用 `herdr status server` 检查），未启动时先提示用户，勿静默绕过。
+- **统一使用 `rodeo`**：本项目所有 worktree 创建、查看、打开与移除**必须通过 `rodeo worktree` 执行**，禁止直接使用裸 `git worktree add/remove`（保持 rodeo 工作区分组与状态同步）。命令依赖本地运行中的 `hc` daemon（可用 `rodeo workspace list` 或 `hc ls` 检查），未启动时先提示用户，勿静默绕过。
 
 ## 创建与复用
 
 ```bash
 # 查看现有 worktree（输出 JSON，用于获取 workspace ID）
-herdr worktree list --cwd .
+rodeo worktree list --cwd .
 
 # 创建并打开 worktree（分支已存在则直接检出，否则基于 --base 或 HEAD 创建；省略 --path 使用默认目录）
-herdr worktree create --cwd . --branch "$BRANCH" --no-focus
+rodeo worktree create --cwd . --branch "$BRANCH" --no-focus
 
 # 已有检出且尚未打开时，跳过 create，改用 open
-herdr worktree open --cwd . --branch "$BRANCH" --no-focus
+rodeo worktree open --cwd . --branch "$BRANCH" --no-focus
 ```
 
 ## 新建时默认左 Vim、右 Agent
 
-从 `herdr worktree list --cwd .` 按目标分支核对检出路径 `path`（下文 `WT`）和 `open_workspace_id`（`WS`）。确认是目标 linked worktree，禁止使用主工作区或依赖当前焦点。以下变量均取实际返回值。
+从 `rodeo worktree list --cwd .` 按目标分支核对检出路径 `path`（下文 `WT`）和 `open_workspace_id`（`WS`）。确认是目标 linked worktree，禁止使用主工作区或依赖当前焦点。以下变量均取实际返回值。
 
 ```bash
 # 从新工作区的 pane 列表取得初始 shell 的 pane_id，记为 LEFT，确认 cwd 为 WT
-herdr pane list --workspace "$WS"
+rodeo pane list --workspace "$WS"
 # 从 split 返回的 .result.pane.pane_id 取得 RIGHT
-herdr pane split --pane "$LEFT" --direction right --cwd "$WT" --no-focus
+rodeo pane split --pane "$LEFT" --direction right --cwd "$WT" --no-focus
 
 # 两侧 shell 就绪后，左侧打开 Vim，右侧启动 Agent
-herdr pane run "$LEFT" vim
-herdr agent start "$AGENT_NAME" --kind agy --pane "$RIGHT" -- \
+rodeo pane run "$LEFT" vim
+rodeo agent start "$AGENT_NAME" --kind agy --pane "$RIGHT" -- \
   --settings "$(jq -cn --arg wt "$WT" '{trustedWorkspaces:[$wt]}')"
 ```
 
@@ -48,17 +48,17 @@ herdr agent start "$AGENT_NAME" --kind agy --pane "$RIGHT" -- \
 
 ```bash
 # 派发前核对目标工作区、路径、右侧 pane 和 Agent 身份及就绪状态
-herdr pane list --workspace "$WS"
-herdr agent get "$RIGHT"
+rodeo pane list --workspace "$WS"
+rodeo agent get "$RIGHT"
 # 确认就绪后异步提交任务（不加 --wait），提交成功即 detach
-herdr agent prompt "$RIGHT" "$TASK"
+rodeo agent prompt "$RIGHT" "$TASK"
 ```
 
-**派发后立即 detach**：`herdr agent prompt "$RIGHT" "$TASK"` 提交成功后，主会话直接向用户回报已派发的目标信息（分支、检出路径 `WT`、工作区 ID `WS`、Agent 名称与右侧 pane ID `RIGHT`）并结束本轮，**禁止**追加 `--wait`、调用 `herdr agent wait` / `herdr agent read` 或轮询盯盘，也禁止回退到主目录代为执行。后续交互与验收由用户在目标 Herdr 工作区直接处理，除非用户再次显式要求主会话介入查看或补充派发。
+**派发后立即 detach**：`rodeo agent prompt "$RIGHT" "$TASK"` 提交成功后，主会话直接向用户回报已派发的目标信息（分支、检出路径 `WT`、工作区 ID `WS`、Agent 名称与右侧 pane ID `RIGHT`）并结束本轮，**禁止**追加 `--wait`、调用 `rodeo agent wait` / `rodeo agent read` 或轮询盯盘，也禁止回退到主目录代为执行。后续交互与验收由用户在目标 rodeo 工作区直接处理，除非用户再次显式要求主会话介入查看或补充派发。
 
 派发前若目标不匹配、Agent 失联或处于 `blocked` 导致提交被拒，先重新定位或提示用户处理，禁止盲目重发。
 
 ## 注意事项
 
-- 验收合并后用 `herdr worktree remove --workspace "$WS"` 清理检出，保留分支。脏目录先检查未保存的改动，勿自动加 `--force`。`herdr workspace close` 仅关闭 Herdr 面板状态，**不删除**磁盘目录。
+- 验收合并后用 `rodeo worktree remove --workspace "$WS"` 清理检出，保留分支。脏目录先检查未保存的改动，勿自动加 `--force`。`rodeo workspace close` 仅关闭 rodeo 面板状态，**不删除**磁盘目录。
 - 仅在仓库属主不一致且已确认安全时，为单条命令附加 `--trust-repository`（不修改 Git 配置）。

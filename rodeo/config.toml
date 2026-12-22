@@ -1,0 +1,123 @@
+# rodeo · ctrl+g 后按 ? 查看键位，r 重载配置，d 脱离会话。
+
+
+[theme]
+name = "gruvbox"
+
+[ui]
+sidebar_width = 20
+agent_panel_sort = "spaces"
+copy_on_select = false
+prompt_new_tab_name = false
+sidebar_collapsed_mode = "compact"
+
+
+[ui.sidebar.agents]
+row_gap = 1
+rows = [
+  [
+    "state_icon",
+    { token = "tab", bold = true, fg = "#fbf1c7", dim = false },
+    { token = "workspace", bold = false, fg = "#928374" },
+  ],
+  [
+    "agent",
+  ],
+]
+
+[ui.sidebar.spaces]
+row_gap = 1
+rows = [["state_icon", "workspace"], ["branch"]]
+
+[ui.toast]
+delivery = "terminal"
+
+[experimental]
+reveal_hidden_cursor_for_cjk_ime = true
+cjk_ime_agents = ["codex", "claude"]
+
+[keys]
+prefix = "ctrl+g"
+reload_config = "prefix+r"
+detach = "prefix+d"
+settings = "prefix+shift+s"
+copy_mode = "prefix+f"
+
+workspace_picker = "prefix+s"
+new_workspace = "prefix+w"
+rename_workspace = "prefix+m"
+close_workspace = "prefix+ctrl+q"
+switch_workspace = "prefix+shift+1..9"
+previous_workspace = "ctrl+cmd+p"
+next_workspace = "ctrl+cmd+n"
+open_notification_target = "prefix+shift+o"
+
+new_worktree = "prefix+n"
+open_worktree = "prefix+o"
+remove_worktree = "prefix+u"
+
+previous_agent = "cmd+p"
+next_agent = "cmd+n"
+focus_agent = "prefix+1..9"
+
+new_tab = "prefix+c"
+rename_tab = "prefix+comma"
+close_tab = "ctrl+alt+n"
+previous_tab = "shift+left"
+next_tab = "shift+right"
+
+split_horizontal = "prefix+minus"
+split_vertical = "prefix+backslash"
+close_pane = "prefix+x"
+zoom = "prefix+space"
+resize_mode = "prefix+e"
+
+machines = "prefix+shift+m"
+edit_scrollback = "prefix+shift+e"
+move_tab_previous = "alt+left"
+move_tab_next = "alt+right"
+focus_pane_left = "prefix+h"
+focus_pane_down = "prefix+j"
+focus_pane_up = "prefix+k"
+focus_pane_right = "prefix+l"
+
+# ── rodeo-splits.nvim 双向无缝导航与缩放 ────────────────────────
+[[keys.command]]
+key = "ctrl+h"
+type = "shell"
+command = "~/.local/bin/rodeo-nav.sh left"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "shell"
+command = "~/.local/bin/rodeo-nav.sh down"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = "~/.local/bin/rodeo-nav.sh up"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = "~/.local/bin/rodeo-nav.sh right"
+
+[[keys.command]]
+key = "alt+shift+left"
+type = "shell"
+command = "~/.local/bin/rodeo-resize.sh left"
+
+[[keys.command]]
+key = "alt+shift+down"
+type = "shell"
+command = "~/.local/bin/rodeo-resize.sh down"
+
+[[keys.command]]
+key = "alt+shift+up"
+type = "shell"
+command = "~/.local/bin/rodeo-resize.sh up"
+
+[[keys.command]]
+key = "alt+shift+right"
+type = "shell"
+command = "~/.local/bin/rodeo-resize.sh right"

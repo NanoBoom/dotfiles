@@ -1,6 +1,6 @@
 # Kitty 配置
 
-基于 [Oh my kitty!](https://github.com/ttys3/oh-my-kitty)，使用 Gruvbox Dark Hard 主题，默认由 Tmux 或 herdr 管理分屏。
+基于 [Oh my kitty!](https://github.com/ttys3/oh-my-kitty)，使用 Gruvbox Dark Hard 主题，默认由 Tmux 或 rodeo 管理分屏。
 
 ## 安装
 

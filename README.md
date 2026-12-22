@@ -1,6 +1,6 @@
 # Dotfiles
 
-个人开发环境配置文件集合，包含 Zsh、Kitty、Tmux、herdr、Neovim 等工具的配置。
+个人开发环境配置文件集合，包含 Zsh、Kitty、Tmux、rodeo、Neovim 等工具的配置。
 
 ## 特性
 
@@ -18,7 +18,7 @@
 
 - **Shell**：Zsh + [Zim](https://github.com/zimfw/zimfw) 框架
 - **终端模拟器**：[Kitty](kitty/README.md) + Gruvbox Dark Hard 主题
-- **终端工作区**：Tmux + [Gruvbox 主题](https://github.com/egel/tmux-gruvbox)，以及 [herdr](https://github.com/herdr-dev/herdr)
+- **终端工作区**：Tmux + [Gruvbox 主题](https://github.com/egel/tmux-gruvbox)，以及 [rodeo](https://github.com/NanoBoom/rodeo)
 - **编辑器**：Neovim + [LazyVim](https://www.lazyvim.org/)
 
 ## 依赖项
@@ -28,7 +28,7 @@
 - **Neovim** - 现代化的 Vim 编辑器
 - **Zsh** - Shell 环境
 - **Tmux** - 终端复用器
-- **herdr** - 终端工作区管理器
+- **rodeo** - 终端工作区管理器（基于 `hc`）
 - **macism** - macOS 输入法切换工具（仅 macOS）
   ```bash
   brew install macism
@@ -50,7 +50,7 @@
 - `zsh/zshrc` - Zsh 主配置文件（核心选项、Zim 初始化与基础别名，默认不加载特定工具配置）
 - `zsh/zimrc` - Zim 框架插件配置
 - `zsh/zshenv` - Zsh 环境变量配置
-- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`herdr`、`macism`、`libpq`、`dbx`）
+- `zsh/addons/` - 可选工具特定配置模块（`vfox`、`kitty`、`zoxide`、`codex`、`agy`、`cage`、`rodeo`、`macism`、`libpq`、`dbx`）
 - `zsh/install.sh` - Zsh & Zim 编译安装脚本（将源码模板与所选模块编译至 `zsh/build/` 副本并关联软链接，不影响 Git 仓库）
 
 ### Kitty 配置
@@ -85,51 +85,36 @@ brew install --cask kitty font-symbols-only-nerd-font
 - `im-select.nvim` - 输入法自动切换
 - 其他插件请查看 LazyVim 配置仓库
 
-### herdr 配置
+### rodeo 配置
 
-[herdr](https://github.com/herdr-dev/herdr) 是面向 AI 编码 agent 的终端工作区管理器，键位整体向 tmux 肌肉记忆对齐（前缀键同样是 `Ctrl+g`）。
+[rodeo](https://github.com/NanoBoom/rodeo) 是基于 `hc`、面向 AI 编码 agent 的终端工作区管理器，键位整体向 tmux 肌肉记忆对齐（前缀键同样是 `Ctrl+g`）。
 
-- `herdr/config.toml` - 主配置（主题、键位、自定义命令绑定）
-- `herdr/scripts/herdr-swap-tab.sh` - 交换 tab 顺序（`Alt+Left/Right`，走 socket API 的 `tab.move`）
-- `herdr/init.sh` - 初始化脚本：建立符号链接 + 安装 [herdr-splits](https://github.com/lmilojevicc/herdr-splits.nvim) 插件
-
-```bash
-brew install herdr terminal-notifier
-~/dotfiles/herdr/init.sh
-```
-
-通知使用 `[ui.toast] delivery = "system"`。macOS 上 herdr 优先调用 `terminal-notifier`，不可用或发送失败时回退到 `osascript`。`delay_seconds = 1` 表示 agent 完成或需要输入后等待 1 秒；到期时状态必须仍然相同。终端聚焦或焦点状态未知时，活动 tab 的自动通知会被抑制；手动 `notification show` 不受这一限制。`ui.toast.herdr.position` 仅影响 herdr 内部弹窗。
-
-系统通知由附着的 herdr 客户端发送。只有后台 server 的 session 不会发送通知。在目标 session 的 herdr pane 内测试：
+- `rodeo/config.toml` - 主配置（主题、键位、自定义命令绑定，不含机器特定路径）
+- `rodeo/init.sh` - 初始化脚本：建立符号链接并执行 `rodeo config check`
 
 ```bash
-herdr server reload-config
-herdr notification show 'Herdr 通知测试' --body '验证 terminal-notifier' --sound none
+~/dotfiles/rodeo/init.sh
 ```
 
-从外部终端测试命名 session 时，加上 `--session <名称>`，例如 `herdr --session demo notification show 'Herdr 通知测试'`。返回 `shown: false`、`reason: "no_foreground_client"` 表示目标 session 没有附着的客户端。通知权限可用 `terminal-notifier -diagnose` 检查。
-
-插件 `herdr-splits` 提供 `Ctrl+h/j/k/l` 在 herdr pane 与 Neovim 分屏之间无缝跳转，以及 `Alt+h/j/k/l` 直接调整 pane 尺寸。其配置文件由 Neovim 端的 `setup()` 自动生成，无需纳入版本管理。
-
-> 注意：`config.toml` 中 shell 类型的命令绑定使用绝对路径，换用户名或换机器时需同步修改。
+配合 Neovim 插件 [rodeo-splits.nvim](https://github.com/NanoBoom/rodeo-splits.nvim)，提供 `Ctrl+h/j/k/l` 在 rodeo pane 与 Neovim 分屏之间无缝跳转，以及 `Alt+Shift+Left/Down/Up/Right` 调整 pane 尺寸。辅助脚本 `rodeo-nav.sh` 与 `rodeo-resize.sh` 会在 Neovim 端 `setup()` 时自动安装到 `~/.local/bin`。
 
 ### Agent 规则管理
 
-- `agents/rules/worktree.md` - 通过 Herdr 管理 Git worktree 的 Agent 规则（左 Vim、右 `agy`，含 linked worktree 防重入约束）
+- `agents/rules/worktree.md` - 通过 rodeo 管理 Git worktree 的 Agent 规则（左 Vim、右 `agy`，含 linked worktree 防重入约束）
 - `agents/scripts/install-rule.sh` - 项目级规则安装脚本：直接复制规则至目标仓库的 `.agents/rules/<rule>.md`，自动检测 linked worktree 防误装，并在规则未被 Git 忽略时写入仓库私有 `.git/info/exclude`（不修改项目 `.gitignore`）
 
-通过 `zsh/install.sh` 启用 `herdr` addon 后，可在任意项目目录直接使用快捷命令：
+通过 `zsh/install.sh` 启用 `rodeo` addon 后，可在任意项目目录直接使用快捷命令：
 
 ```bash
-# 启用 zsh herdr addon
-~/dotfiles/zsh/install.sh --with herdr
+# 启用 zsh rodeo addon
+~/dotfiles/zsh/install.sh --with rodeo
 source ~/.zshrc
 
 # 在目标项目主工作区安装/查看/卸载 worktree 规则
-herdr-wt-rule                # 直接复制安装并写入 .git/info/exclude
-herdr-wt-rule --status       # 查看安装与 Git 忽略状态
-herdr-wt-rule --force        # 覆盖已有不同内容的文件时跳过备份
-herdr-wt-rule --uninstall    # 卸载并清理本脚本写入的 exclude 记录
+rodeo-wt-rule                # 直接复制安装并写入 .git/info/exclude
+rodeo-wt-rule --status       # 查看安装与 Git 忽略状态
+rodeo-wt-rule --force        # 覆盖已有不同内容的文件时跳过备份
+rodeo-wt-rule --uninstall    # 卸载并清理本脚本写入的 exclude 记录
 
 # 查看或安装其他通用规则
 agent-rule --list
@@ -155,7 +140,7 @@ cd ~/dotfiles
 
 ```bash
 # macOS
-brew install neovim tmux herdr macism
+brew install neovim tmux macism
 
 # 可选，使用 Kitty 时安装
 brew install --cask kitty font-symbols-only-nerd-font
@@ -183,8 +168,8 @@ curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | 
 # Git
 ln -sf ~/dotfiles/gitconfig ~/.gitconfig
 
-# herdr（链接配置并安装插件）
-~/dotfiles/herdr/init.sh
+# rodeo（链接并校验配置）
+~/dotfiles/rodeo/init.sh
 ```
 
 ### 4. 配置 Neovim
@@ -229,8 +214,8 @@ tmux source-file ~/.tmux.conf
 如果遇到问题，请查看：
 
 - [输入法自动切换故障排查](docs/macos下输入法自动切换解决方案.md#故障排查)
-- 检查依赖工具是否正确安装：`which macism nvim tmux herdr`
-- 查看配置文件是否正确链接：`ls -la ~/.zshrc ~/.tmux.conf ~/.config/herdr/config.toml`
+- 检查依赖工具是否正确安装：`which macism nvim tmux rodeo`
+- 查看配置文件是否正确链接：`ls -la ~/.zshrc ~/.tmux.conf ~/.config/rodeo/config.toml`
 
 ## 贡献
 
