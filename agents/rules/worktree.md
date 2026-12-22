@@ -51,10 +51,10 @@ rodeo agent start "$AGENT_NAME" --kind agy --pane "$RIGHT" -- \
 rodeo pane list --workspace "$WS"
 rodeo agent get "$RIGHT"
 # 确认就绪后异步提交任务（不加 --wait），提交成功即 detach
-rodeo agent prompt "$RIGHT" "$TASK"
+rodeo agent prompt "$RIGHT" -- "$TASK"
 ```
 
-**派发后立即 detach**：`rodeo agent prompt "$RIGHT" "$TASK"` 提交成功后，主会话直接向用户回报已派发的目标信息（分支、检出路径 `WT`、工作区 ID `WS`、Agent 名称与右侧 pane ID `RIGHT`）并结束本轮，**禁止**追加 `--wait`、调用 `rodeo agent wait` / `rodeo agent read` 或轮询盯盘，也禁止回退到主目录代为执行。后续交互与验收由用户在目标 rodeo 工作区直接处理，除非用户再次显式要求主会话介入查看或补充派发。
+**派发后立即 detach**：`rodeo agent prompt "$RIGHT" -- "$TASK"` 提交成功后，主会话直接向用户回报已派发的目标信息（分支、检出路径 `WT`、工作区 ID `WS`、Agent 名称与右侧 pane ID `RIGHT`）并结束本轮，**禁止**追加 `--wait`、调用 `rodeo agent wait` / `rodeo agent read` 或轮询盯盘，也禁止回退到主目录代为执行。后续交互与验收由用户在目标 rodeo 工作区直接处理，除非用户再次显式要求主会话介入查看或补充派发。
 
 派发前若目标不匹配、Agent 失联或处于 `blocked` 导致提交被拒，先重新定位或提示用户处理，禁止盲目重发。
 
