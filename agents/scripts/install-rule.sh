@@ -243,7 +243,7 @@ if [ "$IS_LINKED_WT" = "true" ]; then
     REPO_ROOT="$MAIN_ROOT"
   elif [ "$MODE" = "install" ]; then
     if [ -n "$MAIN_ROOT" ]; then
-      die "当前目录位于 linked worktree ($REPO_ROOT)。为避免右侧 Worker Agent 重复触发规则，请在主工作区 ($MAIN_ROOT) 执行，或追加 --main 自动安装到主工作区。"
+      die "当前目录位于 linked worktree ($REPO_ROOT)。为避免子 worktree 中的 Worker Agent 重复触发规则，请在主工作区 ($MAIN_ROOT) 执行，或追加 --main 自动安装到主工作区。"
     else
       die "当前目录位于 linked worktree ($REPO_ROOT)，请显式传入主工作区路径。"
     fi

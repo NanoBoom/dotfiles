@@ -100,7 +100,7 @@ brew install --cask kitty font-symbols-only-nerd-font
 
 ### Agent 规则管理
 
-- `agents/rules/worktree.md` - 通过 rodeo 管理 Git worktree 的 Agent 规则（左 Vim、右 `agy`，含 linked worktree 防重入约束）
+- `agents/rules/worktree.md` - 轻量级 `always_on` worktree 隔离红线（强制隔离、防重入，详细编排流程统一委托 `/dev:worktree` Skill）
 - `agents/scripts/install-rule.sh` - 项目级规则安装脚本：直接复制规则至目标仓库的 `.agents/rules/<rule>.md`，自动检测 linked worktree 防误装，并在规则未被 Git 忽略时写入仓库私有 `.git/info/exclude`（不修改项目 `.gitignore`）
 
 通过 `zsh/install.sh` 启用 `rodeo` addon 后，可在任意项目目录直接使用快捷命令：
