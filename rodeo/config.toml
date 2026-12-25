@@ -34,7 +34,8 @@ delivery = "terminal"
 
 [experimental]
 reveal_hidden_cursor_for_cjk_ime = true
-cjk_ime_agents = ["codex", "claude"]
+cjk_ime_agents = ["codex", "claude", "antigravity"]
+switch_ascii_input_source_in_prefix = true
 
 [keys]
 prefix = "ctrl+g"
