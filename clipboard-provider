@@ -8,10 +8,47 @@
 LOCAL_STORAGE=$HOME/.clipboard-provider.out
 
 # 只有真的轮到 osc52-provider 时才解析 tty。
+# Neovim 的 system()/jobstart() 子进程会用管道替换 stdin 并脱离控制终端
+# （tty 失败且打开 /dev/tty 报 ENXIO），在非 tmux 复用器（如 rodeo）下需要
+# 沿父进程链反查调用方挂着的 PTY。
 resolve_tty() {
-  [[ -n $TTY ]] && return 0
-  TTY=$( (tty || tmux display-message -p '#{pane_tty}') 2>/dev/null | grep /dev/)
-  [[ -n $TTY ]]
+  if [[ -n $TTY && -c $TTY && -w $TTY ]]; then
+    return 0
+  fi
+
+  local t dev
+  t=$(tty 2>/dev/null)
+  if [[ $t == /dev/* && -c $t && -w $t ]]; then
+    TTY=$t
+    return 0
+  fi
+
+  if [[ -n $TMUX ]]; then
+    t=$(tmux display-message -p '#{pane_tty}' 2>/dev/null)
+    if [[ $t == /dev/* && -c $t && -w $t ]]; then
+      TTY=$t
+      return 0
+    fi
+  fi
+
+  local pid=$PPID hops=0 ppid
+  while ((hops < 8)) && [[ $pid =~ ^[0-9]+$ ]] && ((pid > 1)); do
+    read -r ppid t < <(ps -o ppid=,tty= -p "$pid" 2>/dev/null) || break
+    if [[ -n $t && $t != '?' && $t != '??' && $t != '-' ]]; then
+      dev=$t
+      [[ $dev == /dev/* ]] || dev="/dev/$dev"
+      if [[ -c $dev && -w $dev ]]; then
+        TTY=$dev
+        return 0
+      fi
+    fi
+    [[ $ppid == "$pid" ]] && break
+    pid=$ppid
+    hops=$((hops + 1))
+  done
+
+  TTY=
+  return 1
 }
 
 detect_base64() {
@@ -37,12 +74,10 @@ main() {
     # yanky 的一次 p 会连着触发三次阻塞式 paste。
     detect_base64
     buffer=$($BASE64_ENCODE | tr -d '\n')
-    # 第一个成功的 provider 就收工，和 paste 保持一致。以前这里没有 break，
-    # 每次 yank/delete 都要把 8 个 provider 全跑一遍（约 25 个进程），并且会
-    # 在 pbcopy 已经成功之后，继续让 kitten / osc52 往 TUI 正在渲染的 tty
-    # 里写转义序列。
+    # 拷贝阶段复制到所有可用的 provider，不提前 break，确保远程 macOS 等
+    # 环境在写本机 pbcopy 的同时也能通过 osc52 同步到当前客户端剪贴板。
     for p in $COPY_PROVIDERS; do
-      internal | $p-provider copy && status=0 && break
+      $p-provider copy && status=0
     done
     ;;
   paste)
@@ -79,7 +114,8 @@ kitty-provider() {
   # 跟踪），再靠 CSI?s / CSI?r 还原——复用器不实现这两个序列时，每敲一次
   # yy/dd 就会把 Neovim 打开的模式永久关掉，且与 Neovim 的输出争抢同一个 pty。
   [[ -n "$KITTY_WINDOW_ID" ]] || return 1
-  [[ -z "$TMUX" && -z "$HERDR_PANE_ID" && -z "$RODEO_CTL_SOCKET" && -z "$ZELLIJ" && -z "$STY" ]] || return 1
+  [[ -z "$TMUX" && -z "$HERDR_PANE_ID" && -z "$HC_TERMINAL_ID" && -z "$RODEO_CTL_SOCKET" && -z "$ZELLIJ" && -z "$STY" ]] || return 1
+  command -v kitten &>/dev/null || return 1
   case $1 in
   copy) internal | kitten clipboard ;;
   paste) kitten clipboard -g ;;
@@ -89,19 +125,20 @@ kitty-provider() {
 osc52-provider() {
   resolve_tty || return 1
   case $1 in
-  copy) printf $'\e]52;c;%s\a' "$buffer" >"$TTY" ;;
+  copy) printf '\033]52;c;%s\007' "$buffer" >"$TTY" ;;
   paste) return 1 ;;
   esac
 }
 
 local-provider() {
   case $1 in
-  copy) internal >$LOCAL_STORAGE ;;
-  paste) cat $LOCAL_STORAGE && return 0 ;;
+  copy) internal >"$LOCAL_STORAGE" ;;
+  paste) [[ -r $LOCAL_STORAGE ]] && cat "$LOCAL_STORAGE" ;;
   esac
 }
 
 xclip-provider() {
+  [[ -n "$DISPLAY" ]] || return 1
   command -v xclip &>/dev/null || return 1
   case $1 in
   copy) internal | xclip -i -selection clipboard ;;
@@ -110,6 +147,7 @@ xclip-provider() {
 }
 
 wl-provider() {
+  [[ -n "$WAYLAND_DISPLAY" ]] || return 1
   command -v wl-copy &>/dev/null || return 1
   case $1 in
   copy) internal | wl-copy ;;
